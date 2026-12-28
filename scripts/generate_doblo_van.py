@@ -137,7 +137,7 @@ def main():
     sc=bpy.context.scene; sc.render.engine="BLENDER_EEVEE_NEXT"
     sc.eevee.taa_render_samples=32; sc.render.resolution_x=1200; sc.render.resolution_y=900
     sc.render.resolution_percentage=100; sc.view_settings.view_transform="Standard"
-    sc.view_settings.look="AgX - Medium High Contrast"
+    sc.view_settings.look="Medium High Contrast"
     slug="fiat-doblo-van-2026"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out,slug+".blend"))
     sc.render.image_settings.file_format="PNG"; sc.render.filepath=os.path.join(a.out,slug+"-preview.png")
