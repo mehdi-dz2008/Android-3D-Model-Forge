@@ -1,0 +1,63 @@
+name: Generate Fiat Doblo Van 2026
+
+on:
+  workflow_dispatch:
+    inputs:
+      body_color:
+        description: "Body paint"
+        type: choice
+        options: ["#AEB4B8", "#D2D5D7", "#202326", "#FFFFFF"]
+        default: "#AEB4B8"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fiat-doblo-van-2026
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Blender 4.2.3
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p "$HOME/blender"
+          tar -xf /tmp/blender.tar.xz -C "$HOME/blender" --strip-components=1
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 libegl1
+      - name: Generate GLB, BLEND and preview
+        env:
+          BODY: ${{ inputs.body_color }}
+        run: |
+          mkdir -p out
+          "$HOME/blender/blender" -b --factory-startup --python-exit-code 1 --python scripts/generate_doblo_van.py -- --out out --body "$BODY"
+      - name: Validate GLB container
+        run: |
+          python3 - <<'PY'
+          import os,struct
+          p='out/fiat-doblo-van-2026.glb'
+          assert os.path.getsize(p)>1000
+          with open(p,'rb') as f: magic,version,length=struct.unpack('<III',f.read(12))
+          assert magic==0x46546C67 and version==2 and length==os.path.getsize(p)
+          print('Valid GLB v2:',length,'bytes')
+          PY
+          test -s out/fiat-doblo-van-2026.blend
+          test -s out/fiat-doblo-van-2026-preview.png
+      - name: Upload model artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiat-doblo-van-2026
+          path: |
+            out/fiat-doblo-van-2026.glb
+            out/fiat-doblo-van-2026.blend
+            out/fiat-doblo-van-2026-preview.png
+            out/generation.json
+          retention-days: 30
+          if-no-files-found: error
